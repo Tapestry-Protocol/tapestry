@@ -84,3 +84,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  sdk:
+    name: Coalition SDK & Exa Merchant KYB (test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm test

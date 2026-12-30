@@ -50,10 +50,31 @@ Three Soroban contracts work together:
 contracts/token           SEP-41 LoyaltyToken (admin = issuance)
 contracts/points-issuance issuance caps + mint authority
 contracts/settlement      rates, redemption, obligation + history
+sdk/                      @tapestry/coalition-sdk (Exa merchant discovery, onboarding KYB & conversion math)
 scripts/                  build, deploy, seed (testnet)
 artifacts/                built wasm + deployed contract IDs
 dashboard/                React dashboard (testnet)
-.github/workflows/ci.yml  cargo fmt/clippy/test/wasm + dashboard build
+.github/workflows/ci.yml  cargo fmt/clippy/test/wasm + dashboard build + SDK tests
+```
+
+## Coalition Merchant Discovery & Permissionless Onboarding KYB (Powered by Exa)
+
+Tapestry uses **[Exa](https://exa.ai)** as its default open-web search and merchant intelligence provider inside `@tapestry/coalition-sdk` (`sdk/`) to support coalition discovery and protect cross-merchant conversion vaults against sybil merchant abuse:
+
+1. **Semantic Partner Merchant Discovery (`discoverCoalitionMerchants`):** Queries the Exa Search API (`POST /search`) to help customers and coalition operators discover participating and prospective partner storefronts (cafes, bookshops, retail brands) by category, region, and loyalty offering—with automatic SSRF URL filtering and API-key redaction.
+2. **Pre-Governance Merchant Onboarding KYB (`verifyMerchantOnboarding`):** Before governance approves `register_merchant` on `points-issuance`, screens the applicant's storefront via Exa Contents & Search (`POST /contents` + `POST /search`) for HTTPS hygiene, independent customer/brand web presence, and phishing/fake-store fraud alerts—returning `RECOMMEND_APPROVE`, `MANUAL_GOVERNANCE_REVIEW`, or `REJECT_HIGH_RISK`.
+3. **Deterministic Settlement & Cap Mirrors (`settlement-math.js`):** Off-chain rational conversion quoting (`floor(amount * num / den)`), 24-hour rolling issuance window checks, and bilateral net-obligation calculations matching the Soroban contracts.
+
+```js
+import { TapestryExaIntelligence, quoteCrossMerchantRedemption } from './sdk/src/index.js';
+
+const intel = new TapestryExaIntelligence({ apiKey: process.env.EXA_API_KEY });
+const verdict = await intel.verifyMerchantOnboarding({
+  merchantName: 'Chapterhouse Books',
+  storefrontUrl: 'https://chapterhousebooks.example.org',
+  proposedWindowCap: 1000,
+});
+// verdict.governanceVerdict => 'RECOMMEND_APPROVE'
 ```
 
 ## Deployed on Testnet
@@ -88,6 +109,9 @@ cargo fmt --all -- --check
 
 # dashboard
 cd dashboard && npm install && npm run dev
+
+# coalition SDK & Exa merchant KYB tests
+cd sdk && npm test
 ```
 
 The dashboard needs the testnet signing keys in `dashboard/.env.local`
@@ -120,8 +144,13 @@ sync with the contract source**:
       submitted atomically in a single transaction; RPC auth/restore handled
       with unit tests
 - [x] CI (fmt, clippy, tests, wasm build + reproducibility/size gate, dashboard
-      build + tests)
+      build + tests, coalition SDK tests)
+- [x] `@tapestry/coalition-sdk` package (`sdk/`) with Exa partner merchant
+      discovery, pre-governance onboarding KYB screening, and settlement math tests
 - [ ] gas-gated revocation of stale allowances
 - [ ] batch reconciliation triggers, cross-platform settlement (USDC)
-- [ ] permissionless merchant onboarding via governance vote
-- [ ] SDK package + tests for the settle/burn_vault flows
+- [ ] on-chain governance voting contract for permissionless merchant onboarding
+
+## License
+
+MIT License — see [LICENSE](./LICENSE).

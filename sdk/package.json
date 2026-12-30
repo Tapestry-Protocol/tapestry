@@ -1,0 +1,14 @@
+{
+  "name": "@tapestry/coalition-sdk",
+  "version": "0.1.0",
+  "description": "Coalition merchant discovery, Exa onboarding KYB intelligence, and cross-merchant loyalty conversion SDK for Tapestry Protocol",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
